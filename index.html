@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title> Mughal Empire </title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>Mughals</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>Mughals</h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+const baseQuizData = [
+    // ================= 36 MUGHAL EMPIRE PART-1 STANDARD MCQS (Q1 - Q36) =================
+    // Block 1 (0, 1, 2, 3) - Babur
+    // 1 (a: 0)
+    {
+        qE: "What was the full name of Babur, the founder of the Mughal Empire in India?",
+        qT: "இந்தியாவில் முகலாயப் பேரரசை நிறுவிய பாபரின் முழுப் பெயர் என்ன?",
+        oE: ["Zahiruddin Muhammad Babur", "Jalaluddin Muhammad Babur", "Nuruddin Muhammad Babur", "Nasiruddin Muhammad Babur"],
+        oT: ["ஜாகிருதீன் முகமது பாபர்", "ஜலாலுதீன் முகமது பாபர்", "நூருதீன் முகமது பாபர்", "நசிருதீன் முகமது பாபர்"],
+        a: 0,
+        exp: "Babur's full name was Zahiruddin Muhammad Babur, and he ruled India from 1526 AD to 1530 AD."
+    },
+    // 2 (a: 1)
+    {
+        qE: "In which year did Babur assume the title of 'Padsha' at Kabul?",
+        qT: "பாபர் காபூலில் 'பாட்ஷா' என்ற பட்டத்தை எந்த ஆண்டில் சூட்டிக்கொண்டார்?",
+        oE: ["1504 AD", "1507 AD", "1519 AD", "1526 AD"],
+        oT: ["கி.பி. 1504", "கி.பி. 1507", "கி.பி. 1519", "கி.பி. 1526"],
+        a: 1,
+        exp: "Babur conquered Kabul in 1504 AD and assumed the title 'Padsha' there in 1507 AD."
+    },
+    // 3 (a: 2)
+    {
+        qE: "From which Central Asian country did Babur originate?",
+        qT: "பாபர் எந்த மத்திய ஆசிய நாட்டைச் சேர்ந்தவர்?",
+        oE: ["Kazakhstan", "Tajikistan", "Uzbekistan", "Turkmenistan"],
+        oT: ["கஜகஸ்தான்", "தஜிகிஸ்தான்", "உஸ்பெகிஸ்தான்", "துர்க்மெனிஸ்தான்"],
+        a: 2,
+        exp: "Babur originated from Uzbekistan in Central Asia."
+    },
+    // 4 (a: 3)
+    {
+        qE: "At what age did Babur become the ruler of Ferghana in 1494 AD?",
+        qT: "கி.பி. 1494-இல் பாபர் எந்த வயதில் ஃபர்கானாவின் ஆட்சியாளரானார்?",
+        oE: ["10 years", "11 years", "13 years", "12 years"],
+        oT: ["10 வயது", "11 வயது", "13 வயது", "12 வயது"],
+        a: 3,
+        exp: "Babur ascended the throne of Ferghana in 1494 AD at the age of 12."
+    },
+
+    // Block 2 (2, 0, 3, 1) - Babur
+    // 5 (a: 2)
+    {
+        qE: "Who invited Babur to India to fight against Sultan Ibrahim Lodi?",
+        qT: "சுல்தான் இப்ராஹிம் லோடிக்கு எதிராகப் போரிட பாபரை இந்தியாவிற்கு அழைத்தவர் யார்?",
+        oE: ["Rana Sanga", "Medini Rai", "Daulat Khan Lodi", "Mahmud Lodi"],
+        oT: ["ராணா சங்கா", "மேதினி ராய்", "தௌலத் கான் லோடி", "மஹ்மூத் லோடி"],
+        a: 2,
+        exp: "Daulat Khan Lodi invited Babur to India to fight against Ibrahim Lodi."
+    },
+    // 6 (a: 0)
+    {
+        qE: "In which two places did Babur first use gunpowder in the region in 1519 before the First Battle of Panipat?",
+        qT: "முதலாம் பானிபட் போருக்கு முன்பு 1519-இல் பாபர் முதன்முதலில் எந்த இரு இடங்களில் வெடிமருந்தைப் பயன்படுத்தினார்?",
+        oE: ["Bajaur and Bhera", "Kabul and Kandahar", "Lahore and Multan", "Panipat and Khanwa"],
+        oT: ["பஜௌர் மற்றும் பேரா", "காபூல் மற்றும் காந்தஹார்", "லாகூர் மற்றும் முல்தான்", "பானிபட் மற்றும் கான்வா"],
+        a: 0,
+        exp: "Babur conquered Bajaur and Bhera in 1519, marking his first use of gunpowder in this region."
+    },
+    // 7 (a: 3)
+    {
+        qE: "In Babur's Tulughma military formation, what were the flanking units used to encircle the enemy called?",
+        qT: "பாபரின் துலுக்மா போர் வியூகத்தில் எதிரிகளைச் சுற்றிவளைக்கப் பயன்படுத்தப்பட்ட பக்கவாட்டுப் படைப்பிரிவுகள் எவ்வாறு அழைக்கப்பட்டன?",
+        oE: ["Harawal", "Jaranghar", "Baranghar", "Taulghama"],
+        oT: ["ஹராவல்", "ஜரங்கர்", "பரங்கர்", "தௌல்கமா"],
+        a: 3,
+        exp: "In Babur's Tulughma formation, Harawal was the vanguard/center, Jaranghar the left wing, Baranghar the right wing, and Taulghama the flanking units."
+    },
+    // 8 (a: 1)
+    {
+        qE: "On which exact date was the First Battle of Panipat fought between Babur and Ibrahim Lodi?",
+        qT: "பாபருக்கும் இப்ராஹிம் லோடிக்கும் இடையே முதலாம் பானிபட் போர் எந்தத் தேதியில் நடைபெற்றது?",
+        oE: ["15 March 1526", "21 April 1526", "17 May 1526", "29 June 1526"],
+        oT: ["மார்ச் 15, 1526", "ஏப்ரல் 21, 1526", "மே 17, 1526", "ஜூன் 29, 1526"],
+        a: 1,
+        exp: "The First Battle of Panipat was fought on 21 April 1526 AD, laying the foundation of the Mughal Dynasty."
+    },
+
+    // Block 3 (1, 3, 0, 2) - Babur
+    // 9 (a: 1)
+    {
+        qE: "After defeating Rana Sanga of Mewar in the Battle of Khanwa (1527), which title did Babur assume?",
+        qT: "1527 கான்வா போரில் மேவாரின் ராணா சங்காவைத் தோற்கடித்த பிறகு பாபர் சூட்டிக்கொண்ட பட்டம் எது?",
+        oE: ["Padsha", "Ghazi", "Alamgir", "Zil-i-Ilahi"],
+        oT: ["பாட்ஷா", "காஜி", "ஆலம்கீர்", "ஜில்-இ-இலாஹி"],
+        a: 1,
+        exp: "Babur defeated Rana Sanga in the Battle of Khanwa (1527) and assumed the title 'Ghazi'."
+    },
+    // 10 (a: 3)
+    {
+        qE: "Whom did Babur defeat in the Battle of Chanderi in 1528?",
+        qT: "1528 சந்தேரி போரில் பாபர் யாரைத் தோற்கடித்தார்?",
+        oE: ["Ibrahim Lodi", "Rana Sanga", "Mahmud Lodi", "Medini Rai"],
+        oT: ["இப்ராஹிம் லோடி", "ராணா சங்கா", "மஹ்மூத் லோடி", "மேதினி ராய்"],
+        a: 3,
+        exp: "Babur defeated Medini Rai of Chanderi in the Battle of Chanderi (1528)."
+    },
+    // 11 (a: 0)
+    {
+        qE: "In which language did Babur write his autobiography 'Tuzuk-i-Baburi'?",
+        qT: "பாபர் தனது சுயசரிதையான 'துசுக்-இ-பாபுரி' நூலை எந்த மொழியில் எழுதினார்?",
+        oE: ["Turkish", "Persian", "Arabic", "Urdu"],
+        oT: ["துருக்கிய மொழி", "பாரசீக மொழி", "அரபு மொழி", "உருது மொழி"],
+        a: 0,
+        exp: "Babur wrote his autobiography 'Tuzuk-i-Baburi' in Turkish."
+    },
+    // 12 (a: 2)
+    {
+        qE: "Who translated Babur's autobiography into Persian under the title 'Baburnama'?",
+        qT: "பாபரின் சுயசரிதையை 'பாபர்நாமா' என்ற பெயரில் பாரசீக மொழியில் மொழிபெயர்த்தவர் யார்?",
+        oE: ["Abul Fazal", "Faizi", "Abdur Rahim Khan-i-Khana", "Abdul Qadir Badayuni"],
+        oT: ["அபுல் ஃபசல்", "ஃபைசி", "அப்துர் ரஹீம் கான்-இ-கானா", "அப்துல் காதிர் பதாயுனி"],
+        a: 2,
+        exp: "Abdur Rahim Khan-i-Khana translated Tuzuk-i-Baburi into Persian as 'Baburnama', while Madam Beveridge translated it into English."
+    },
+
+    // Block 4 (3, 2, 1, 0) - Babur (2) + Humayun (2)
+    // 13 (a: 3)
+    {
+        qE: "Where was Babur initially buried after his death in 1530 AD before his remains were moved to Kabul?",
+        qT: "கி.பி. 1530-இல் மறைந்த பிறகு பாபரின் உடல் காபூலுக்கு மாற்றப்படுவதற்கு முன்பு முதலில் எங்கு அடக்கம் செய்யப்பட்டது?",
+        oE: ["Sikandra", "Shahdara", "Panipat", "Aram Bagh"],
+        oT: ["சிக்கந்தரா", "ஷாஹ்தாரா", "பானிபட்", "ஆரம் பாக்"],
+        a: 3,
+        exp: "Babur died in 1530 AD in Agra and was initially buried in Aram Bagh before his remains were moved to Kabul."
+    },
+    // 14 (a: 2)
+    {
+        qE: "Which mosque in Panipat was constructed by Babur?",
+        qT: "பானிபட்டில் பாபரால் கட்டப்பட்ட மசூதி எது?",
+        oE: ["Moti Masjid", "Jama Masjid", "Kabuli Bagh Mosque", "Begumpuri Mosque"],
+        oT: ["மோதி மசூதி", "ஜமா மசூதி", "காபூலி பாக் மசூதி", "பேகம்பூரி மசூதி"],
+        a: 2,
+        exp: "Babur constructed the Kabuli Bagh Mosque in Panipat and Aram Bagh in Agra."
+    },
+    // 15 (a: 1)
+    {
+        qE: "Which brother of Humayun controlled the Afghanistan and Punjab regions during Humayun's reign?",
+        qT: "ஹுமாயூனின் ஆட்சிக்காலத்தில் ஆப்கானிஸ்தான் மற்றும் பஞ்சாப் பகுதிகளைக் கட்டுப்பாட்டில் வைத்திருந்த அவரது சகோதரர் யார்?",
+        oE: ["Hindal", "Kamran", "Askari", "Mirza Hakim"],
+        oT: ["ஹிந்தால்", "கம்ரான்", "அஸ்காரி", "மிர்சா ஹக்கீம்"],
+        a: 1,
+        exp: "Humayun faced challenges from his brothers Kamran, Hindal, and Askari; Kamran controlled Afghanistan and Punjab."
+    },
+    // 16 (a: 0)
+    {
+        qE: "Which queen of Mewar sent a Rakhi to Humayun seeking protection against Bahadur Shah of Gujarat?",
+        qT: "குஜராத்தின் பகதூர் ஷாவிடமிருந்து பாதுகாப்பு கோரி ஹுமாயூனுக்கு ராக்கி அனுப்பிய மேவார் ராணி யார்?",
+        oE: ["Rani Karnawati", "Rani Padmini", "Rani Durgavati", "Harka Bai"],
+        oT: ["ராணி கர்ணாவதி", "ராணி பத்மினி", "ராணி துர்காவதி", "ஹர்கா பாய்"],
+        a: 0,
+        exp: "Rani Karnawati of Mewar sent a Rakhi to Humayun seeking his protection against Bahadur Shah of Gujarat."
+    },
+
+    // Block 5 (0, 2, 1, 3) - Humayun
+    // 17 (a: 0)
+    {
+        qE: "In which year was the Battle of Chausa fought in which Sher Shah Suri defeated Humayun?",
+        qT: "ஷெர் ஷா சூரி ஹுமாயூனைத் தோற்கடித்த சௌசா போர் எந்த ஆண்டில் நடைபெற்றது?",
+        oE: ["1539 AD", "1540 AD", "1545 AD", "1555 AD"],
+        oT: ["கி.பி. 1539", "கி.பி. 1540", "கி.பி. 1545", "கி.பி. 1555"],
+        a: 0,
+        exp: "Sher Shah Suri defeated Humayun in the Battle of Chausa in 1539 AD and again in the Battle of Kannauj/Bilgram in 1540 AD."
+    },
+    // 18 (a: 2)
+    {
+        qE: "In which dynasty in Iran did Humayun take refuge after his defeat at the Battle of Kannauj in 1540 AD?",
+        qT: "கி.பி. 1540 கன்னோசிப் போரில் தோல்வியடைந்த பிறகு ஹுமாயூன் ஈரானின் எந்த வம்சத்தில் தஞ்சம் புகுந்தார்?",
+        oE: ["Ottoman Dynasty", "Timurid Dynasty", "Safavid Dynasty", "Uzbeg Dynasty"],
+        oT: ["ஒட்டோமான் வம்சம்", "தைமூர் வம்சம்", "சஃபாவித் வம்சம்", "உஸ்பெக் வம்சம்"],
+        a: 2,
+        exp: "After his defeat in 1540, Humayun took refuge in the Safavid Dynasty of Iran and regained his empire in 1555 AD."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Which city in Delhi did Humayun build as his second capital?",
+        qT: "டெல்லியில் தனது இரண்டாவது தலைநகராக ஹுமாயூன் கட்டிய நகரம் எது?",
+        oE: ["Jahanpanah", "Din Panah", "Tughlaqabad", "Shahjahanabad"],
+        oT: ["ஜஹான்பனா", "தீன் பனா", "துக்ளகாபாத்", "ஷாஜகானாபாத்"],
+        a: 1,
+        exp: "Humayun built Din Panah in Delhi as his second capital."
+    },
+    // 20 (a: 3)
+    {
+        qE: "Who wrote 'Humayun-Nama', the biography of Emperor Humayun?",
+        qT: "பேரரசர் ஹுமாயூனின் வாழ்க்கை வரலாறான 'ஹுமாயூன்-நாமா' நூலை எழுதியவர் யார்?",
+        oE: ["Bega Begum", "Nur Jahan", "Abul Fazal", "Gulbadan Begum"],
+        oT: ["பேகா பேகம்", "நூர்ஜஹான்", "அபுல் ஃபசல்", "குல்பதன் பேகம்"],
+        a: 3,
+        exp: "Humayun-Nama was written by Humayun's sister, Gulbadan Begum."
+    },
+
+    // Block 6 (1, 0, 3, 2) - Humayun (4)
+    // 21 (a: 1)
+    {
+        qE: "Who built Humayun's Tomb in New Delhi?",
+        qT: "புதுடெல்லியில் உள்ள ஹுமாயூன் கல்லறையைக் கட்டியவர் யார்?",
+        oE: ["Gulbadan Begum", "Bega Begum", "Hamida Banu Begum", "Nur Jahan"],
+        oT: ["குல்பதன் பேகம்", "பேகா பேகம்", "ஹமிதா பானு பேகம்", "நூர்ஜஹான்"],
+        a: 1,
+        exp: "Humayun's Tomb in New Delhi was built by his widow Bega Begum (also known as Haji Begum)."
+    },
+    // 22 (a: 0)
+    {
+        qE: "Who was the architect of Humayun's Tomb in New Delhi?",
+        qT: "புதுடெல்லியில் உள்ள ஹுமாயூன் கல்லறையின் தலைமைக் கட்டிடக் கலைஞர் யார்?",
+        oE: ["Mirak Mirza Ghiyath", "Ustad Ahmad Lahori", "Abdul Hamid Lahori", "Ustad Isa"],
+        oT: ["மிரக் மிர்சா கியாத்", "உஸ்தாத் அகமது லாகூரி", "அப்துல் ஹமீத் லாகூரி", "உஸ்தாத் ஈசா"],
+        a: 0,
+        exp: "Mirak Mirza Ghiyath was the architect of Humayun's Tomb."
+    },
+    // 23 (a: 3)
+    {
+        qE: "Humayun's Tomb was the first monumental building in India constructed in which garden architectural style?",
+        qT: "ஹுமாயூன் கல்லறை இந்தியாவில் எந்தத் தோட்டக் கட்டிடக்கலைப் பாணியில் கட்டப்பட்ட முதல் நினைவுச் சின்னமாகும்?",
+        oE: ["Pietra Dura style", "Vesara style", "Corbel Arch style", "Charbagh style"],
+        oT: ["பியட்ரா டியூரா பாணி", "வேசரா பாணி", "கார்பெல் வளைவு பாணி", "சார்பாக் பாணி"],
+        a: 3,
+        exp: "Humayun's Tomb was the first monumental building in India built in the Charbagh style, where the garden is divided into four parts."
+    },
+    // 24 (a: 2)
+    {
+        qE: "How did Emperor Humayun die in 1556 AD?",
+        qT: "கி.பி. 1556-இல் பேரரசர் ஹுமாயூன் எவ்வாறு மரணமடைந்தார்?",
+        oE: ["In a gunpowder explosion", "While playing polo", "After falling from the stairs of his library", "In the Battle of Kannauj"],
+        oT: ["வெடிமருந்து வெடிப்பில்", "போலோ விளையாடும்போது", "தனது நூலகப் படிக்கட்டுகளில் இருந்து விழுந்து", "கன்னோசிப் போரில்"],
+        a: 2,
+        exp: "Humayun died in 1556 AD after falling from the stairs of his library."
+    },
+
+    // Block 7 (3, 1, 2, 0) - Sher Shah Suri
+    // 25 (a: 3)
+    {
+        qE: "What was the original name of Sher Shah Suri?",
+        qT: "ஷெர் ஷா சூரியின் இயற்பெயர் என்ன?",
+        oE: ["Hasan Khan", "Jalal Khan", "Ghazi Malik", "Farid Khan"],
+        oT: ["ஹசன் கான்", "ஜலால் கான்", "காஜி மாலிக்", "ஃபரித் கான்"],
+        a: 3,
+        exp: "Sher Shah Suri's original name was Farid Khan, and his father was Hasan Khan, the Jagirdar of Sasaram (Bihar)."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Which silver coin was introduced by Sher Shah Suri as part of his currency reforms?",
+        qT: "தனது நாணயச் சீர்திருத்தங்களின் ஒரு பகுதியாக ஷெர் ஷா சூரி அறிமுகப்படுத்திய வெள்ளி நாணயம் எது?",
+        oE: ["Tanka", "Rupia", "Dinar", "Dam"],
+        oT: ["டங்கா", "ருபியா", "தினார்", "தாம்"],
+        a: 1,
+        exp: "Sher Shah Suri introduced the silver coin called 'Rupia' and fixed standard weights and measures across his empire."
+    },
+    // 27 (a: 2)
+    {
+        qE: "What fraction of the average agricultural produce was fixed as land revenue tax under Sher Shah Suri?",
+        qT: "ஷெர் ஷா சூரியின் ஆட்சியில் சராசரி வேளாண் விளைச்சலில் எத்தனை பங்கு நிலவரியாக நிர்ணயிக்கப்பட்டது?",
+        oE: ["One-half", "One-fourth", "One-third", "One-sixth"],
+        oT: ["பாதி பங்கு", "நான்கில் ஒரு பங்கு", "மூன்றில் ஒரு பங்கு", "ஆறில் ஒரு பங்கு"],
+        a: 2,
+        exp: "Under Sher Shah Suri, land was measured accurately and land revenue was fixed at 1/3rd of the average produce."
+    },
+    // 28 (a: 0)
+    {
+        qE: "Which two documents were introduced by Sher Shah Suri to define peasants' land rights and tax agreements?",
+        qT: "விவசாயிகளின் நில உரிமைகள் மற்றும் வரி ஒப்பந்தங்களை வரையறுக்க ஷெர் ஷா சூரி அறிமுகப்படுத்திய இரு ஆவணங்கள் எவை?",
+        oE: ["Patta and Qabuliyat", "Zat and Sawar", "Iqta and Jagir", "Kharaj and Khams"],
+        oT: ["பட்டா மற்றும் கபூலியத்", "ஜாத் மற்றும் சவார்", "இக்தா மற்றும் ஜாகீர்", "கராஜ் மற்றும் கம்ஸ்"],
+        a: 0,
+        exp: "Sher Shah Suri introduced Patta (Title deed) and Qabuliyat (Agreement deed)."
+    },
+
+    // Block 8 (2, 3, 0, 1) - Sher Shah Suri
+    // 29 (a: 2)
+    {
+        qE: "Which two cities were connected by the Grand Trunk Road built by Sher Shah Suri?",
+        qT: "ஷெர் ஷா சூரியால் கட்டப்பட்ட கிராண்ட் டிரங்க் சாலை எந்த இரு நகரங்களை இணைத்தது?",
+        oE: ["Delhi and Mumbai", "Agra and Kabul", "Chittagong and Peshawar", "Kolkata and Lahore"],
+        oT: ["டெல்லி மற்றும் மும்பை", "ஆக்ரா மற்றும் காபூல்", "சிட்டகாங் மற்றும் பெஷாவர்", "கொல்கத்தா மற்றும் லாகூர்"],
+        a: 2,
+        exp: "Sher Shah Suri built the Grand Trunk Road connecting Chittagong (Bangladesh) to Peshawar."
+    },
+    // 30 (a: 3)
+    {
+        qE: "What were the roadside shelters built by Sher Shah Suri along the Grand Trunk Road to provide food, water, and lodging to travelers called?",
+        qT: "கிராண்ட் டிரங்க் சாலையோரம் பயணிகளுக்கு உணவு, நீர் மற்றும் தங்குமிடம் வழங்க ஷெர் ஷா சூரி கட்டிய சத்திரங்கள் எவ்வாறு அழைக்கப்பட்டன?",
+        oE: ["Karkhanas", "Madrasas", "Ibadat Khanas", "Sarais"],
+        oT: ["கர்கானாக்கள்", "மதரஸாக்கள்", "இபாதத் கானாக்கள்", "சராய்கள்"],
+        a: 3,
+        exp: "Sher Shah Suri built Sarais along the Grand Trunk Road as shelters for travelers."
+    },
+    // 31 (a: 0)
+    {
+        qE: "Which fort in Delhi was constructed by Sher Shah Suri?",
+        qT: "டெல்லியில் ஷெர் ஷா சூரியால் கட்டப்பட்ட கோட்டை எது?",
+        oE: ["Purana Quila", "Red Fort", "Tughlaqabad Fort", "Siri Fort"],
+        oT: ["புராணா கிலா", "செங்கோட்டை", "துக்ளகாபாத் கோட்டை", "சிரி கோட்டை"],
+        a: 0,
+        exp: "Sher Shah Suri built Purana Quila (Old Fort) in Delhi."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Where is the tomb of Sher Shah Suri located?",
+        qT: "ஷெர் ஷா சூரியின் கல்லறை எங்கு அமைந்துள்ளது?",
+        oE: ["Delhi", "Sasaram", "Kannauj", "Kalinjar"],
+        oT: ["டெல்லி", "சசாராம்", "கன்னோசி", "கலிஞ்சர்"],
+        a: 1,
+        exp: "Sher Shah Suri's tomb is located in Sasaram, Bihar."
+    },
+
+    // Block 9 (0, 3, 2, 1) - Sher Shah Suri (4)
+    // 33 (a: 0)
+    {
+        qE: "During the conquest of which fort did Sher Shah Suri die in 1545 AD due to a gunpowder explosion?",
+        qT: "கி.பி. 1545-இல் எந்தக் கோட்டையைக் கைப்பற்றும் போது ஏற்பட்ட வெடிமருந்து வெடிப்பில் ஷெர் ஷா சூரி உயிரிழந்தார்?",
+        oE: ["Kalinjar", "Ranthambore", "Chittorgarh", "Asirgarh"],
+        oT: ["கலிஞ்சர்", "ரண்தம்போர்", "சித்தூர்கர்", "அசீர்கர்"],
+        a: 0,
+        exp: "Sher Shah Suri died in 1545 AD during the conquest of Kalinjar due to a gunpowder explosion."
+    },
+    // 34 (a: 3)
+    {
+        qE: "Who succeeded Sher Shah Suri after his death in 1545 AD and assumed the title 'Islam Shah Suri'?",
+        qT: "கி.பி. 1545-இல் ஷெர் ஷா சூரியின் மறைவுக்குப் பிறகு 'இஸ்லாம் ஷா சூரி' என்ற பட்டத்துடன் ஆட்சிக்கு வந்த அவரது மகன் யார்?",
+        oE: ["Farid Khan", "Adil Shah", "Sikandar Shah", "Jalal Khan"],
+        oT: ["ஃபரித் கான்", "ஆதில் ஷா", "சிக்கந்தர் ஷா", "ஜலால் கான்"],
+        a: 3,
+        exp: "Sher Shah Suri was succeeded by his son Jalal Khan, who took the title Islam Shah Suri."
+    },
+    // 35 (a: 2)
+    {
+        qE: "Which Sultan had transferred Hasan Khan's Jagir of Sasaram to Farid Khan?",
+        qT: "சசாராமில் இருந்த ஹசன் கானின் ஜாகீரை ஃபரித் கானுக்கு மாற்றிய சுல்தான் யார்?",
+        oE: ["Sikandar Lodi", "Bahlol Lodi", "Ibrahim Lodi", "Babur"],
+        oT: ["சிக்கந்தர் லோடி", "பஹ்லோல் லோடி", "இப்ராஹிம் லோடி", "பாபர்"],
+        a: 2,
+        exp: "Ibrahim Lodi had transferred Hasan Khan's Jagir of Sasaram to Farid Khan (Sher Shah Suri)."
+    },
+    // 36 (a: 1)
+    {
+        qE: "In which battle of 1529 did Babur defeat the Afghans led by Mahmud Lodi?",
+        qT: "1529-ஆம் ஆண்டின் எந்தப் போரில் பாபர் மஹ்மூத் லோடி தலைமையிலான ஆப்கானியர்களைத் தோற்கடித்தார்?",
+        oE: ["Battle of Chanderi", "Battle of Ghagra", "Battle of Khanwa", "Battle of Chausa"],
+        oT: ["சந்தேரிப் போர்", "காக்ரா போர்", "கான்வா போர்", "சௌசா போர்"],
+        a: 1,
+        exp: "Babur defeated the Afghans led by Mahmud Lodi in the Battle of Ghagra in 1529."
+    },
+
+    // ================= 44 MUGHAL EMPIRE PART-2 STANDARD MCQS (Q37 - Q80) =================
+    // Block 10 (1, 2, 0, 3) - Akbar
+    // 37 (a: 1)
+    {
+        qE: "At which place in Punjab was Akbar crowned at the age of 13?",
+        qT: "13 வயதில் அக்பருக்குப் பஞ்சாபின் எந்த இடத்தில் முடிசூட்டு விழா நடைபெற்றது?",
+        oE: ["Lahore", "Kalanaur", "Sirhind", "Amritsar"],
+        oT: ["லாகூர்", "கலனௌர்", "சிர்ஹிந்த்", "அமிர்தசரஸ்"],
+        a: 1,
+        exp: "Akbar ascended the throne at the age of 13 at Kalanaur, Punjab, with Bairam Khan as his regent."
+    },
+    // 38 (a: 2)
+    {
+        qE: "Whom did Akbar's army led by Bairam Khan defeat in the Second Battle of Panipat in 1556?",
+        qT: "1556 இரண்டாம் பானிபட் போரில் பைராம் கான் தலைமையிலான அக்பரின் படை யாரைத் தோற்கடித்தது?",
+        oE: ["Maharana Pratap", "Sultan Miran Bahadur Shah", "Hemu", "Sher Shah Suri"],
+        oT: ["மகாராணா பிரதாப்", "சுல்தான் மிரான் பகதூர் ஷா", "ஹெமு", "ஷெர் ஷா சூரி"],
+        a: 2,
+        exp: "In the 2nd Battle of Panipat (1556), Akbar's forces led by Bairam Khan defeated Hemu (Vikramaditya), the general/wazir of Muhammad Adil Shah."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Who led the Mughal army against Maharana Pratap of Mewar in the Battle of Haldighati in 1576?",
+        qT: "1576 ஹால்டிகாட் போரில் மேவாரின் மகாராணா பிரதாப்பிற்கு எதிராக முகலாயப் படைக்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Raja Man Singh", "Bairam Khan", "Raja Todarmal", "Raja Bharmal"],
+        oT: ["ராஜா மான் சிங்", "பைராம் கான்", "ராஜா தோடர்மால்", "ராஜா பர்மால்"],
+        a: 0,
+        exp: "Raja Man Singh of Amer led the Mughal army against Maharana Pratap in the Battle of Haldighati (1576)."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Against which fort in Khandesh did Akbar carry out his last military expedition in 1601?",
+        qT: "1601-இல் அக்பர் தனது கடைசிப் படையெடுப்பைக் காந்தேஷில் உள்ள எந்தக் கோட்டைக்கு எதிராக மேற்கொண்டார்?",
+        oE: ["Chittorgarh Fort", "Ranthambore Fort", "Gwalior Fort", "Fort of Asirgarh"],
+        oT: ["சித்தூர்கர் கோட்டை", "ரண்தம்போர் கோட்டை", "குவாலியர் கோட்டை", "அசீர்கர் கோட்டை"],
+        a: 3,
+        exp: "Akbar's last expedition in 1601 was against the Fort of Asirgarh in Khandesh, defeating Sultan Miran Bahadur Shah."
+    },
+
+    // Block 11 (2, 0, 1, 3) - Akbar
+    // 41 (a: 2)
+    {
+        qE: "Where was Emperor Akbar buried after his death in 1605 AD?",
+        qT: "கி.பி. 1605-இல் மறைந்த பிறகு பேரரசர் அக்பர் எங்கு அடக்கம் செய்யப்பட்டார்?",
+        oE: ["Fatehpur Sikri", "Lahore", "Sikandra", "Delhi"],
+        oT: ["ஃபதேபூர் சிக்ரி", "லாகூர்", "சிக்கந்தரா", "டெல்லி"],
+        a: 2,
+        exp: "Akbar died in 1605 AD and was buried in Sikandra, Agra."
+    },
+    // 42 (a: 0)
+    {
+        qE: "Which title was conferred upon Harka Bai, daughter of Raja Bharmal of Amer, after she gave birth to Prince Salim?",
+        qT: "இளவரசர் சலீமைப் பெற்றெடுத்த பிறகு ஆமெர் மன்னர் ராஜா பர்மாலின் மகள் ஹர்கா பாய்க்கு வழங்கப்பட்ட பட்டம் எது?",
+        oE: ["Mariam-uz-Zamani", "Badshah Begum", "Mumtaz Mahal", "Haji Begum"],
+        oT: ["மரியம்-உஸ்-ஜமானி", "பாட்ஷா பேகம்", "மும்தாஜ் மஹால்", "ஹாஜி பேகம்"],
+        a: 0,
+        exp: "Harka Bai was honoured with the title 'Mariam-uz-Zamani' after giving birth to Prince Salim (Jahangir)."
+    },
+    // 43 (a: 1)
+    {
+        qE: "Who was the only Hindu to follow Din-i-Ilahi, the syncretic code of conduct proclaimed by Akbar in 1581?",
+        qT: "1581-இல் அக்பர் அறிவித்த தீன்-இ-இலாஹி கோட்பாட்டைப் பின்பற்றிய ஒரே இந்து யார்?",
+        oE: ["Raja Man Singh", "Birbal", "Raja Todarmal", "Miyan Tansen"],
+        oT: ["ராஜா மான் சிங்", "பீர்பால்", "ராஜா தோடர்மால்", "மியான் தான்சேன்"],
+        a: 1,
+        exp: "Birbal (original name Mahesh Das) was the only Hindu to follow Din-i-Ilahi."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Who described Emperor Akbar as 'Insan-e-Kamil' (The Perfect Man)?",
+        qT: "பேரரசர் அக்பரை 'இன்சான்-இ-காமில்' (முழுமையான மனிதர்) என்று வர்ணித்தவர் யார்?",
+        oE: ["Faizi", "Abdul Qadir Badayuni", "Birbal", "Abul Fazal"],
+        oT: ["ஃபைசி", "அப்துல் காதிர் பதாயுனி", "பீர்பால்", "அபுல் ஃபசல்"],
+        a: 3,
+        exp: "Abul Fazal described Akbar as 'Insan-e-Kamil' (The Perfect Man)."
+    },
+
+    // Block 12 (3, 0, 2, 1) - Akbar
+    // 45 (a: 3)
+    {
+        qE: "In Akbar's Mansabdari system started in 1571, what did the term 'Sawar' represent?",
+        qT: "1571-இல் அக்பர் தொடங்கிய மன்சப்தாரி முறையில் 'சவார்' என்ற சொல் எதைக் குறித்தது?",
+        oE: ["Personal rank", "Annual land revenue", "Monthly cash salary", "Number of cavalrymen"],
+        oT: ["தனிப்பட்ட பதவி", "ஆண்டு நிலவரி", "மாதாந்திர ரொக்க ஊதியம்", "குதிரைப்படை வீரர்களின் எண்ணிக்கை"],
+        a: 3,
+        exp: "In the Mansabdari system, Zat represented personal rank and Sawar represented the number of cavalry/horsemen."
+    },
+    // 46 (a: 0)
+    {
+        qE: "Which Rajput general under Akbar held a high Mansab of 7,000 (Sapth Hajari)?",
+        qT: "அக்பரின் கீழ் 7,000 (சப்த ஹஜாரி) என்ற உயரிய மன்சப் பதவியை வகித்த ராஜபுத்திரத் தளபதி யார்?",
+        oE: ["Raja Man Singh", "Raja Bharmal", "Raja Todarmal", "Raja Ramchandra Singh"],
+        oT: ["ராஜா மான் சிங்", "ராஜா பர்மால்", "ராஜா தோடர்மால்", "ராஜா ராம்சந்திர சிங்"],
+        a: 0,
+        exp: "Raja Man Singh held a Mansab of 7,000 (Sapth Hajari)."
+    },
+    // 47 (a: 2)
+    {
+        qE: "Who introduced the Dahsala (or Zabti) land revenue system during Akbar's reign based on the average yield of the last 10 years?",
+        qT: "கடந்த 10 ஆண்டுகளின் சராசரி விளைச்சலின் அடிப்படையில் அக்பரின் ஆட்சியில் தஹ்சாலா (ஜப்தி) நிலவரி முறையை அறிமுகப்படுத்தியவர் யார்?",
+        oE: ["Birbal", "Abul Fazal", "Raja Todarmal", "Bairam Khan"],
+        oT: ["பீர்பால்", "அபுல் ஃபசல்", "ராஜா தோடர்மால்", "பைராம் கான்"],
+        a: 2,
+        exp: "Raja Todarmal (Akbar's Finance Minister/Diwan) introduced the Dahsala or Zabti system."
+    },
+    // 48 (a: 1)
+    {
+        qE: "Under Akbar's land classification, what was land left uncultivated for 3 to 4 years called?",
+        qT: "அக்பரின் நில வகைப்பாட்டின் கீழ் 3 முதல் 4 ஆண்டுகள் வரை தரிசாக விடப்பட்ட நிலம் எவ்வாறு அழைக்கப்பட்டது?",
+        oE: ["Polaj", "Chachar", "Parauti", "Banjar"],
+        oT: ["போலாஜ்", "சாச்சர்", "பரௌதி", "பஞ்சர்"],
+        a: 1,
+        exp: "Polaj was cultivated annually, Parauti left fallow for 1–2 years, Chachar for 3–4 years, and Banjar for 5 years or more."
+    },
+
+    // Block 13 (0, 1, 3, 2) - Akbar
+    // 49 (a: 0)
+    {
+        qE: "What was the original name of Miyan Tansen, the renowned musician among Akbar's Navratnas?",
+        qT: "அக்பரின் நவரத்தினங்களில் புகழ்பெற்ற இசைக்கலைஞரான மியான் தான்சேனின் இயற்பெயர் என்ன?",
+        oE: ["Ramtanu Pande", "Mahesh Das", "Ramchandra Singh", "Haridas"],
+        oT: ["ராம்தனு பாண்டே", "மகேஷ் தாஸ்", "ராம்சந்திர சிங்", "ஹரிதாஸ்"],
+        a: 0,
+        exp: "Miyan Tansen's original name was Ramtanu Pande; he belonged to the Rewa/Gwalior Gharana and played the Rudraveena (Rabab)."
+    },
+    // 50 (a: 1)
+    {
+        qE: "In honour of which Sufi saint did Akbar build Fatehpur Sikri in 1570 AD?",
+        qT: "கி.பி. 1570-இல் எந்த சூஃபி துறவியின் நினைவாக அக்பர் ஃபதேபூர் சிக்ரியைக் கட்டினார்?",
+        oE: ["Nizamuddin Auliya", "Salim Chisti", "Moinuddin Chishti", "Qutbuddin Bakhtiyar Kaki"],
+        oT: ["நிஜாமுதீன் அவுலியா", "சலீம் சிஷ்டி", "மொய்னுதீன் சிஷ்டி", "குத்புதீன் பக்தியார் காக்கி"],
+        a: 1,
+        exp: "Akbar built Fatehpur Sikri in 1570 AD in honour of Sufi Saint Salim Chisti."
+    },
+    // 51 (a: 3)
+    {
+        qE: "To commemorate his victory over which region did Akbar build the Buland Darwaza at Fatehpur Sikri?",
+        qT: "எந்தப் பகுதியின் வெற்றியைக் கொண்டாடும் வகையில் அக்பர் ஃபதேபூர் சிக்ரியில் புலந்த் தர்வாசாவைக் கட்டினார்?",
+        oE: ["Mewar", "Bengal", "Khandesh", "Gujarat"],
+        oT: ["மேவார்", "வங்காளம்", "காந்தேஷ்", "குஜராத்"],
+        a: 3,
+        exp: "Akbar built Buland Darwaza at Fatehpur Sikri to commemorate his conquest of Gujarat (1573)."
+    },
+    // 52 (a: 2)
+    {
+        qE: "What was the name of the translation department established by Emperor Akbar?",
+        qT: "பேரரசர் அக்பரால் நிறுவப்பட்ட மொழிபெயர்ப்புத் துறையின் பெயர் என்ன?",
+        oE: ["Ibadat Khana", "Diwan-i-Khas", "Maktab Khana", "Diwan-i-Insha"],
+        oT: ["இபாதத் கானா", "திவான்-இ-காஸ்", "மக்தப் கானா", "திவான்-இ-இன்ஷா"],
+        a: 2,
+        exp: "Akbar's translation department was called Maktab Khana."
+    },
+
+    // Block 14 (1, 3, 2, 0) - Akbar (4)
+    // 53 (a: 1)
+    {
+        qE: "Under which title was the Mahabharata translated into Persian by Faizi and Abdul Qadir Badayuni?",
+        qT: "ஃபைசி மற்றும் அப்துல் காதிர் பதாயுனி ஆகியோரால் மகாபாரதம் எந்தப் பெயரில் பாரசீக மொழியில் மொழிபெயர்க்கப்பட்டது?",
+        oE: ["Ain-i-Akbari", "Razmnama", "Padshahnama", "Iqbalnama"],
+        oT: ["அயினி அக்பரி", "ரஸ்ம்நாமா", "பாட்ஷாநாமா", "இக்பால்நாமா"],
+        a: 1,
+        exp: "The Mahabharata was translated into Persian as 'Razmnama' by Faizi and Badayuni."
+    },
+    // 54 (a: 3)
+    {
+        qE: "Who translated Bhaskaracharya's mathematical treatise 'Lilavati' into Persian during Akbar's reign?",
+        qT: "அக்பரின் ஆட்சிக்காலத்தில் பாஸ்கராச்சாரியாரின் கணித நூலான 'லீலாவதி'யை பாரசீக மொழியில் மொழிபெயர்த்தவர் யார்?",
+        oE: ["Abul Fazal", "Abdul Qadir Badayuni", "Abdur Rahim Khan-i-Khana", "Faizi"],
+        oT: ["அபுல் ஃபசல்", "அப்துல் காதிர் பதாயுனி", "அப்துர் ரஹீம் கான்-இ-கானா", "ஃபைசி"],
+        a: 3,
+        exp: "Faizi translated Bhaskaracharya's 'Lilavati' into Persian, while Badayuni translated the Ramayana."
+    },
+    // 55 (a: 2)
+    {
+        qE: "Which part of Abul Fazal's 'Akbarnama' deals specifically with Akbar's administration?",
+        qT: "அபுல் ஃபசலின் 'அக்பர்நாமா' நூலின் எந்தப் பகுதி அக்பரின் நிர்வாகத்தைப் பற்றி விவரிக்கிறது?",
+        oE: ["First part", "Second part", "Ain-i-Akbari", "Tuzuk-i-Akbari"],
+        oT: ["முதல் பகுதி", "இரண்டாம் பகுதி", "அயினி அக்பரி", "துசுக்-இ-அக்பரி"],
+        a: 2,
+        exp: "Akbarnama was written in three parts: Ancestors of Akbar, Reign of Akbar, and Ain-i-Akbari (administration)."
+    },
+    // 56 (a: 0)
+    {
+        qE: "To which city did Akbar shift his capital from Fatehpur Sikri in 1585 AD?",
+        qT: "கி.பி. 1585-இல் அக்பர் தனது தலைநகரை ஃபதேபூர் சிக்ரியிலிருந்து எந்த நகரத்திற்கு மாற்றினார்?",
+        oE: ["Lahore", "Agra", "Delhi", "Allahabad"],
+        oT: ["லாகூர்", "ஆக்ரா", "டெல்லி", "அலகாபாத்"],
+        a: 0,
+        exp: "Akbar's capital shifts were: Agra to Fatehpur Sikri (1571), Sikri to Lahore (1585), and Lahore back to Agra (1598)."
+    },
+
+    // Block 15 (2, 1, 0, 3) - Jahangir
+    // 57 (a: 2)
+    {
+        qE: "What was the 'Zanjir-i-Adal' established by Jahangir at Agra Fort?",
+        qT: "ஆக்ரா கோட்டையில் ஜஹாங்கீரால் நிறுவப்பட்ட 'ஜஞ்சீர்-இ-அதால்' என்பது என்ன?",
+        oE: ["Hall of Private Audience", "Royal Treasury", "Chain of Justice", "Translation Bureau"],
+        oT: ["தனிப்பட்ட பார்வையாளர் கூடம்", "அரச கருவூலம்", "நீதிச் சங்கிலி", "மொழிபெயர்ப்புத் துறை"],
+        a: 2,
+        exp: "Jahangir established the Zanjir-i-Adal (Chain of Justice) at Agra Fort for seekers of royal justice."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Which wife of Jahangir, a Rathore princess, gave birth to Prince Khurram (Shah Jahan)?",
+        qT: "இளவரசர் குர்ரம் (ஷாஜகான்) பிறந்த ஜஹாங்கீரின் மனைவியான ரத்தோர் இளவரசி யார்?",
+        oE: ["Manbhawati Bai", "Manmati Bai", "Mehr-un-Nissa", "Harka Bai"],
+        oT: ["மன்பாவதி பாய்", "மன்மதி பாய்", "மெஹர்-உன்-நிசா", "ஹர்கா பாய்"],
+        a: 1,
+        exp: "Manmati Bai (Jagat Gosai), a Rathore princess, gave birth to Prince Khurram (Shah Jahan)."
+    },
+    // 59 (a: 0)
+    {
+        qE: "What was the original name of Nur Jahan, whom Jahangir married in 1611 AD and honored with the title 'Badshah Begum'?",
+        qT: "கி.பி. 1611-இல் ஜஹாங்கீர் மணந்து 'பாட்ஷா பேகம்' பட்டம் வழங்கிய நூர்ஜஹானின் இயற்பெயர் என்ன?",
+        oE: ["Mehr-un-Nissa", "Arjumand Bano Begum", "Bega Begum", "Gulbadan Begum"],
+        oT: ["மெஹர்-உன்-நிசா", "அர்ஜுமந்த் பானு பேகம்", "பேகா பேகம்", "குல்பதன் பேகம்"],
+        a: 0,
+        exp: "Nur Jahan's original name was Mehr-un-Nissa, the widow of Sher Afghan."
+    },
+    // 60 (a: 3)
+    {
+        qE: "Which Sikh Guru was executed by Jahangir for giving refuge to his rebellious son Prince Khusrau?",
+        qT: "ஜஹாங்கீரின் கலகக்கார மகனான இளவரசர் குஸ்ராவிற்கு அடைக்கலம் கொடுத்ததற்காக ஜஹாங்கீரால் தூக்கிலிடப்பட்ட சீக்கிய குரு யார்?",
+        oE: ["Guru Nanak Dev", "Guru Ram Das", "Guru Tegh Bahadur", "Guru Arjan Dev"],
+        oT: ["குரு நானக் தேவ்", "குரு ராம் தாஸ்", "குரு தேஜ் பகதூர்", "குரு அர்ஜன் தேவ்"],
+        a: 3,
+        exp: "Jahangir executed the 5th Sikh Guru, Guru Arjan Dev, for giving refuge to Prince Khusrau."
+    },
+
+    // Block 16 (3, 2, 1, 0) - Jahangir
+    // 61 (a: 3)
+    {
+        qE: "Who visited Jahangir's court in 1608 AD representing the East India Company and was granted a Mansab of 400?",
+        qT: "கி.பி. 1608-இல் கிழக்கிந்திய நிறுவனத்தின் பிரதிநிதியாக ஜஹாங்கீரின் அவைக்கு வருகை தந்து 400 மன்சப் பெற்றவர் யார்?",
+        oE: ["Sir Thomas Roe", "Peter Mundy", "Francois Bernier", "William Hawkins"],
+        oT: ["சர் தாமஸ் ரோ", "பீட்டர் முண்டி", "பிரான்சுவா பெர்னியர்", "வில்லியம் ஹாக்கின்ஸ்"],
+        a: 3,
+        exp: "William Hawkins visited Jahangir in 1608 AD and received a Mansab of 400; Sir Thomas Roe visited in 1615 AD."
+    },
+    // 62 (a: 2)
+    {
+        qE: "In which city did Jahangir grant permission to the British to establish a trading port following Sir Thomas Roe's visit in 1615 AD?",
+        qT: "கி.பி. 1615-இல் சர் தாமஸ் ரோவின் வருகையைத் தொடர்ந்து ஆங்கிலேயர்களுக்கு வர்த்தகத் துறைமுகம் அமைக்க ஜஹாங்கீர் எந்த நகரத்தில் அனுமதி வழங்கினார்?",
+        oE: ["Calcutta", "Madras", "Surat", "Bombay"],
+        oT: ["கல்கத்தா", "மெட்ராஸ்", "சூரத்", "பம்பாய்"],
+        a: 2,
+        exp: "Following Sir Thomas Roe's visit in 1615 AD, Jahangir granted permission to establish a port in Surat."
+    },
+    // 63 (a: 1)
+    {
+        qE: "Which monument in Agra, built by Nur Jahan for her father, marked the first use of Pietra Dura decoration in Mughal architecture?",
+        qT: "நூர்ஜஹான் தனது தந்தைக்காக ஆக்ராவில் கட்டிய எந்த நினைவுச் சின்னத்தில் முகலாயக் கட்டிடக்கலையில் முதன்முதலில் பியட்ரா டியூரா வேலைப்பாடு பயன்படுத்தப்பட்டது?",
+        oE: ["Taj Mahal", "Tomb of Itimad-ud-Daulah", "Moti Masjid", "Salim Chisti's Tomb"],
+        oT: ["தாஜ்மஹால்", "இதிமாத்-உத்-தௌலா கல்லறை", "மோதி மசூதி", "சலீம் சிஷ்டி கல்லறை"],
+        a: 1,
+        exp: "The Tomb of Itimad-ud-Daulah in Agra, built by Nur Jahan for her father, featured the first use of Pietra Dura decoration."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Where is Emperor Jahangir's tomb located?",
+        qT: "பேரரசர் ஜஹாங்கீரின் கல்லறை எங்கு அமைந்துள்ளது?",
+        oE: ["Shahdara, Lahore", "Sikandra, Agra", "Kabul, Afghanistan", "New Delhi"],
+        oT: ["ஷாஹ்தாரா, லாகூர்", "சிக்கந்தரா, ஆக்ரா", "காபூல், ஆப்கானிஸ்தான்", "புதுடெல்லி"],
+        a: 0,
+        exp: "Jahangir's Tomb is located in Shahdara, Lahore."
+    },
+
+    // Block 17 (0, 2, 3, 1) - Jahangir (4)
+    // 65 (a: 0)
+    {
+        qE: "In which Indian state is the Sarai of Nurmahal, constructed under the patronage of Nur Jahan, situated?",
+        qT: "நூர்ஜஹானின் ஆதரவில் கட்டப்பட்ட நூர்மஹால் சராய் எந்த இந்திய மாநிலத்தில் அமைந்துள்ளது?",
+        oE: ["Punjab", "Uttar Pradesh", "Rajasthan", "Haryana"],
+        oT: ["பஞ்சாப்", "உத்தரப் பிரதேசம்", "ராஜஸ்தான்", "ஹரியானா"],
+        a: 0,
+        exp: "The Sarai of Nurmahal is a centrally protected monument situated in Punjab."
+    },
+    // 66 (a: 2)
+    {
+        qE: "Who wrote 'Iqbalnama-i-Jahangiri', the biography of Emperor Jahangir?",
+        qT: "பேரரசர் ஜஹாங்கீரின் வாழ்க்கை வரலாறான 'இக்பால்நாமா-இ-ஜஹாங்கிரி' நூலை எழுதியவர் யார்?",
+        oE: ["Abul Fazal", "Abdul Hamid Lahori", "Mutamid Khan", "Gulbadan Begum"],
+        oT: ["அபுல் ஃபசல்", "அப்துல் ஹமீத் லாகூரி", "முதமித் கான்", "குல்பதன் பேகம்"],
+        a: 2,
+        exp: "Jahangir wrote his autobiography 'Tuzuk-i-Jahangiri' in Persian, while Mutamid Khan wrote 'Iqbalnama-i-Jahangiri'."
+    },
+    // 67 (a: 3)
+    {
+        qE: "Which territory of Ahmednagar did Malik Ambar cede to Jahangir?",
+        qT: "அகமதுநகரின் எந்தப் பகுதியை மாலிக் அம்பர் ஜஹாங்கீருக்கு விட்டுக்கொடுத்தார்?",
+        oE: ["Khandesh", "Berar", "Golconda", "Balaghat"],
+        oT: ["காந்தேஷ்", "பெரார்", "கோல்கொண்டா", "பாலகாட்"],
+        a: 3,
+        exp: "Jahangir captured a part of Ahmednagar, and Malik Ambar ceded the territory of Balaghat."
+    },
+    // 68 (a: 1)
+    {
+        qE: "Which ruler of Mewar finally accepted the suzerainty of Emperor Jahangir?",
+        qT: "மேவாரின் எந்த ஆட்சியாளர் இறுதியில் பேரரசர் ஜஹாங்கீரின் மேலாதிக்கத்தை ஏற்றுக்கொண்டார்?",
+        oE: ["Maharana Pratap", "Amar Singh", "Rana Sanga", "Rana Kumbha"],
+        oT: ["மகாராணா பிரதாப்", "அமர் சிங்", "ராணா சங்கா", "ராணா கும்பா"],
+        a: 1,
+        exp: "Amar Singh (son of Maharana Pratap) accepted Jahangir's suzerainty."
+    },
+
+    // Block 18 (1, 0, 2, 3) - Shah Jahan
+    // 69 (a: 1)
+    {
+        qE: "Which French physician visited India during Shah Jahan's reign and authored 'Travels in the Mogul Empire'?",
+        qT: "ஷாஜகானின் ஆட்சிக்காலத்தில் இந்தியாவிற்கு வருகை தந்து 'முகலாயப் பேரரசில் பயணங்கள்' என்ற நூலை எழுதிய பிரெஞ்சு மருத்துவர் யார்?",
+        oE: ["Jean-Baptiste Tavernier", "Francois Bernier", "Peter Mundy", "Niccolao Manucci"],
+        oT: ["ஜீன்-பாப்டிஸ்ட் டாவர்னியர்", "பிரான்சுவா பெர்னியர்", "பீட்டர் முண்டி", "நிக்கோலாவோ மனுச்சி"],
+        a: 1,
+        exp: "French physician Bernier wrote 'Travels in the Mogul Empire', while French jeweler Tavernier wrote 'Travels in India'."
+    },
+    // 70 (a: 0)
+    {
+        qE: "Which foreign traveler described the severe famine that occurred during the reign of Shah Jahan?",
+        qT: "ஷாஜகானின் ஆட்சிக்காலத்தில் ஏற்பட்ட கடுமையான பஞ்சத்தை விவரித்த வெளிநாட்டுப் பயணி யார்?",
+        oE: ["Peter Mundy", "William Hawkins", "Sir Thomas Roe", "Ibn Battuta"],
+        oT: ["பீட்டர் முண்டி", "வில்லியம் ஹாக்கின்ஸ்", "சர் தாமஸ் ரோ", "இபன் பதூதா"],
+        a: 0,
+        exp: "Peter Mundy described the famine during Shah Jahan's reign."
+    },
+    // 71 (a: 2)
+    {
+        qE: "What new administrative unit did Shah Jahan introduce between the Subah and the Pargana?",
+        qT: "சுபா மற்றும் பர்கானாவிற்கு இடையே ஷாஜகான் அறிமுகப்படுத்திய புதிய நிர்வாக அலகு எது?",
+        oE: ["Sarkar", "Jagir", "Chakla", "Iqta"],
+        oT: ["சர்க்கார்", "ஜாகீர்", "சக்லா", "இக்தா"],
+        a: 2,
+        exp: "Shah Jahan introduced 'Chakla' as an administrative unit between Subah and Pargana (Subah → Chakla → Pargana)."
+    },
+    // 72 (a: 3)
+    {
+        qE: "In which year did Shah Jahan completely annex the Deccan kingdom of Ahmadnagar?",
+        qT: "ஷாஜகான் தக்காண அரசான அகமதுநகரை எந்த ஆண்டில் முழுமையாக இணைத்தார்?",
+        oE: ["1628 AD", "1632 AD", "1635 AD", "1637 AD"],
+        oT: ["கி.பி. 1628", "கி.பி. 1632", "கி.பி. 1635", "கி.பி. 1637"],
+        a: 3,
+        exp: "Shah Jahan defeated the Portuguese in 1632 and completely annexed Ahmadnagar in 1637."
+    },
+
+    // Block 19 (3, 1, 0, 2) - Shah Jahan
+    // 73 (a: 3)
+    {
+        qE: "What was the original name of Mumtaz Mahal, in whose memory Shah Jahan built the Taj Mahal?",
+        qT: "ஷாஜகான் தாஜ்மஹாலைக் கட்டிய நினைவு நாயகியான மும்தாஜ் மஹாலின் இயற்பெயர் என்ன?",
+        oE: ["Mehr-un-Nissa", "Jagat Gosai", "Bega Begum", "Arjumand Bano Begum"],
+        oT: ["மெஹர்-உன்-நிசா", "ஜகத் கோசாய்", "பேகா பேகம்", "அர்ஜுமந்த் பானு பேகம்"],
+        a: 3,
+        exp: "Mumtaz Mahal's original name was Arjumand Bano Begum; she died in 1631, and the Taj Mahal was built from 1632 to 1653."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Who was the chief architect of the Taj Mahal in Agra?",
+        qT: "ஆக்ராவில் உள்ள தாஜ்மஹாலின் தலைமைக் கட்டிடக் கலைஞர் யார்?",
+        oE: ["Mirak Mirza Ghiyath", "Ustad Ahmad Lahori", "Abdul Hamid Lahori", "Mutamid Khan"],
+        oT: ["மிரக் மிர்சா கியாத்", "உஸ்தாத் அகமது லாகூரி", "அப்துல் ஹமீத் லாகூரி", "முதமித் கான்"],
+        a: 1,
+        exp: "Ustad Ahmad Lahori was the chief architect of the Taj Mahal, which was declared a UNESCO World Heritage Site in 1983."
+    },
+    // 75 (a: 0)
+    {
+        qE: "In which year did Shah Jahan shift the Mughal capital from Agra to Delhi and build the Red Fort?",
+        qT: "ஷாஜகான் முகலாயத் தலைநகரை ஆக்ராவிலிருந்து டெல்லிக்கு மாற்றி செங்கோட்டையை எந்த ஆண்டில் கட்டினார்?",
+        oE: ["1638 AD", "1632 AD", "1648 AD", "1653 AD"],
+        oT: ["கி.பி. 1638", "கி.பி. 1632", "கி.பி. 1648", "கி.பி. 1653"],
+        a: 0,
+        exp: "Shah Jahan shifted the capital from Agra to Delhi in 1638 AD and built the Red Fort."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Who looted Shah Jahan's Peacock Throne (Takht-e-Taus) along with the Kohinoor diamond in 1739 AD?",
+        qT: "கி.பி. 1739-இல் ஷாஜகானின் மயிலாசனம் மற்றும் கோஹினூர் வைரத்தைக் கொள்ளையடித்தவர் யார்?",
+        oE: ["Ahmad Shah Abdali", "Timur", "Nadir Shah", "Mahmud of Ghazni"],
+        oT: ["அகமது ஷா அப்தாலி", "தைமூர்", "நாதிர் ஷா", "கஜினி முகமது"],
+        a: 2,
+        exp: "Nadir Shah looted the Peacock Throne (Takht-e-Taus) and the Kohinoor diamond in 1739 AD."
+    },
+
+    // Block 20 (2, 3, 1, 0) - Shah Jahan
+    // 77 (a: 2)
+    {
+        qE: "Which tower inside Agra Fort, also known as the Jasmine Tower, served as Shah Jahan's prison until his death in 1666 AD?",
+        qT: "ஆக்ரா கோட்டைக்குள் உள்ள 'மல்லிகை கோபுரம்' என அழைக்கப்படும் எந்தக் கோபுரத்தில் ஷாஜகான் 1666-இல் மறையும் வரை சிறைவைக்கப்பட்டிருந்தார்?",
+        oE: ["Sheesh Mahal", "Panch Mahal", "Musamman Burj", "Buland Darwaza"],
+        oT: ["ஷீஷ் மஹால்", "பஞ்ச் மஹால்", "முசம்மன் புர்ஜ்", "புலந்த் தர்வாசா"],
+        a: 2,
+        exp: "Shah Jahan was imprisoned by Aurangzeb in the Musamman Burj (Jasmine Tower) inside Agra Fort, where he died in 1666 AD."
+    },
+    // 78 (a: 3)
+    {
+        qE: "Which title did Shah Jahan confer upon his favored eldest son Dara Shikoh?",
+        qT: "தனது மூத்த மகனான தாரா ஷிகோவிற்கு ஷாஜகான் வழங்கிய பட்டம் எது?",
+        oE: ["Insan-e-Kamil", "Alamgir", "Zil-i-Ilahi", "Shahzada-e-Buland Iqbal"],
+        oT: ["இன்சான்-இ-காமில்", "ஆலம்கீர்", "ஜில்-இ-இலாஹி", "ஷாஜாதா-இ-புலந்த் இக்பால்"],
+        a: 3,
+        exp: "Shah Jahan gave his eldest son Dara Shikoh the title 'Shahzada-e-Buland Iqbal' (Prince of High Fortune)."
+    },
+    // 79 (a: 1)
+    {
+        qE: "Who authored 'Padshahnama' (Badshahnama), the official chronicle of Shah Jahan's reign?",
+        qT: "ஷாஜகானின் ஆட்சிக்கால வரலாறான 'பாட்ஷாநாமா' நூலை எழுதியவர் யார்?",
+        oE: ["Ustad Ahmad Lahori", "Abdul Hamid Lahori", "Mutamid Khan", "Abul Fazal"],
+        oT: ["உஸ்தாத் அகமது லாகூரி", "அப்துல் ஹமீத் லாகூரி", "முதமித் கான்", "அபுல் ஃபசல்"],
+        a: 1,
+        exp: "Abdul Hamid Lahori wrote 'Padshahnama' (Badshahnama)."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Which marble mosque inside Agra Fort was built by Emperor Shah Jahan?",
+        qT: "ஆக்ரா கோட்டைக்குள் பேரரசர் ஷாஜகானால் கட்டப்பட்ட பளிங்கு மசூதி எது?",
+        oE: ["Moti Masjid", "Kabuli Bagh Mosque", "Begumpuri Mosque", "Moth ki Masjid"],
+        oT: ["மோதி மசூதி", "காபூலி பாக் மசூதி", "பேகம்பூரி மசூதி", "மோத் கி மஸ்ஜித்"],
+        a: 0,
+        exp: "Shah Jahan built the marble Moti Masjid inside Agra Fort (while Jahangir built a Moti Masjid in Lahore)."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // Block 21 (0, 1, 2, 3) - Part 1 (Babur & Humayun)
+    // 81 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. On his father's side Babur was a descendant of Timur, and on his mother's side he was a descendant of Genghis Khan.\n2. Babur was forced to leave his ancestral throne of Ferghana due to the invasion of the Safavids.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பாபர் தனது தந்தை வழியில் தைமூரின் வம்சாவளியாகவும், தாய் வழியில் செங்கிஸ் கானின் வம்சாவளியாகவும் இருந்தார்.\n2. சஃபாவித்துகளின் படையெடுப்பால் பாபர் தனது ஃபர்கானா அரியணையை விட்டு வெளியேற வேண்டியிருந்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Babur was forced to leave Ferghana due to the invasion of the Uzbegs."
+    },
+    // 82 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Madam Beveridge translated Tuzuk-i-Baburi into Persian.\n2. Babur was the first to use gunpowder massively in Indian warfare.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மேடம் பெவரிட்ஜ் துசுக்-இ-பாபுரியை பாரசீக மொழியில் மொழிபெயர்த்தார்.\n2. இந்தியப் போர்க்களத்தில் வெடிமருந்தை பெருமளவில் பயன்படுத்திய முதல் ஆட்சியாளர் பாபர் ஆவார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Madam Beveridge translated it into English (Abdur Rahim Khan-i-Khana translated it into Persian). Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Humayun had a broken reign, ruling first from 1530 to 1540 AD and again from 1555 to 1556 AD.\n2. The Mughals introduced the Charbagh architectural style to India.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஹுமாயூன் கி.பி. 1530 முதல் 1540 வரையிலும் பின்னர் கி.பி. 1555 முதல் 1556 வரையிலும் இரு கட்டங்களாக ஆட்சி செய்தார்.\n2. முகலாயர்கள் இந்தியாவிற்கு சார்பாக் கட்டிடக்கலைப் பாணியை அறிமுகப்படுத்தினர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Humayun defeated Sher Shah Suri in the Battle of Kannauj in 1540 AD.\n2. Humayun's Tomb is located in Sikandra, Agra.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. கி.பி. 1540 கன்னோசிப் போரில் ஹுமாயூன் ஷெர் ஷா சூரியைத் தோற்கடித்தார்.\n2. ஹுமாயூனின் கல்லறை ஆக்ராவின் சிக்கந்தராவில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Sher Shah Suri defeated Humayun in the Battle of Kannauj (1540), and Humayun's Tomb is in New Delhi."
+    },
+
+    // Block 22 (2, 0, 3, 1) - Part 1 (Sher Shah) + Part 2 (Akbar)
+    // 85 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Sher Shah Suri assumed the title 'Sher Shah' after defeating Humayun in the Battle of Chausa in 1539.\n2. Sher Shah Suri removed Zamindars in many areas to collect land revenue directly from peasants.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1539 சௌசா போரில் ஹுமாயூனைத் தோற்கடித்த பிறகு ஷெர் ஷா சூரி 'ஷெர் ஷா' என்ற பட்டத்தைச் சூட்டிக்கொண்டார்.\n2. விவசாயிகளிடமிருந்து நேரடியாக வரி வசூலிக்க ஷெர் ஷா சூரி பல பகுதிகளில் ஜமீன்தார்களை நீக்கினார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Akbar established the Ibadat Khana as a 'House of Worship' for religious discussions.\n2. Akbar's Mansabdari posts were strictly hereditary.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மத விவாதங்களுக்காக அக்பர் 'இபாதத் கானா' என்ற வழிபாட்டு இல்லத்தை நிறுவினார்.\n2. அக்பரின் மன்சப்தாரி பதவிகள் கண்டிப்பாகப் பரம்பரை உரிமை கொண்டவையாக இருந்தன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Mansabdari system was not hereditary."
+    },
+    // 87 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Maharana Pratap surrendered to Akbar immediately after the Battle of Haldighati in 1576.\n2. Din-i-Ilahi flourished as a mass religion across India even after Akbar's death.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1576 ஹால்டிகாட் போருக்குப் பிறகு மகாராணா பிரதாப் உடனடியாக அக்பரிடம் சரணடைந்தார்.\n2. அக்பரின் மறைவுக்குப் பிறகும் தீன்-இ-இலாஹி இந்தியா முழுவதும் மக்கள் மதமாகத் தழைத்தோங்கியது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Maharana Pratap never surrendered, and Din-i-Ilahi failed after Akbar's death."
+    },
+    // 88 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Under Akbar's land classification, 'Banjar' was the most fertile land cultivated annually without fallow.\n2. Under Akbar's Mansabdari system, military commanders were known as Faujdars.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அக்பரின் நில வகைப்பாட்டின் கீழ் 'பஞ்சர்' என்பது தரிசு விடாமல் ஆண்டுதோறும் சாகுபடி செய்யப்படும் மிகவும் வளமான நிலமாகும்.\n2. அக்பரின் மன்சப்தாரி முறையில் ராணுவத் தளபதிகள் ஃபௌஜ்தார்கள் என்று அழைக்கப்பட்டனர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Polaj was the most fertile land (Banjar was uncultivated for 5+ years). Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2) - Part 2 (Akbar & Jahangir)
+    // 89 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Salim Chisti's Tomb in Fatehpur Sikri was originally built in marble by Shah Jahan.\n2. Panch Mahal, Palace of Birbal, and Palace of Tansen are situated inside Fatehpur Sikri.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஃபதேபூர் சிக்ரியில் உள்ள சலீம் சிஷ்டியின் கல்லறை முதலில் ஷாஜகானால் பளிங்குக் கல்லில் கட்டப்பட்டது.\n2. பஞ்ச் மஹால், பீர்பால் அரண்மனை மற்றும் தான்சேன் அரண்மனை ஆகியவை ஃபதேபூர் சிக்ரிக்குள் அமைந்துள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Salim Chisti's Tomb was built by Akbar and later redone in marble by Jahangir. Statement 2 is correct."
+    },
+    // 90 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Akbar built Allahabad Fort in 1565 AD and Agra Fort in 1585 AD.\n2. Abdul Qadir Badayuni translated Bhaskaracharya's Lilavati into Persian.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அக்பர் கி.பி. 1565-இல் அலகாபாத் கோட்டையையும் கி.பி. 1585-இல் ஆக்ரா கோட்டையையும் கட்டினார்.\n2. அப்துல் காதிர் பதாயுனி பாஸ்கராச்சாரியாரின் லீலாவதியை பாரசீக மொழியில் மொழிபெயர்த்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Agra Fort was built in 1565 AD and Allahabad Fort in 1585 AD; Faizi translated Lilavati (Badayuni translated Ramayana)."
+    },
+    // 91 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Miyan Tansen originally served Raja Ramchandra Singh and composed Dhrupads and Raga Miyan Malhar.\n2. Akbar's policy of 'Sulh-i-Kul' referred to a new land revenue assessment system.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மியான் தான்சேன் முதலில் ராஜா ராம்சந்திர சிங்கிடம் பணியாற்றினார் மற்றும் துருபத் மற்றும் ராக மியான் மல்கார் ஆகியவற்றை இயற்றினார்.\n2. அக்பரின் 'சுல்-இ-குல்' கொள்கை ஒரு புதிய நிலவரி மதிப்பீட்டு முறையைக் குறித்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Sulh-i-Kul was Akbar's policy of universal peace and religious tolerance."
+    },
+    // 92 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Jahangir issued silver coins in honour of his wife Nur Jahan.\n2. Jahangir faced revolts from both his son Shah Jahan and his commander Mahabat Khan.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஜஹாங்கீர் தனது மனைவி நூர்ஜஹானின் நினைவாக வெள்ளி நாணயங்களை வெளியிட்டார்.\n2. ஜஹாங்கீர் தனது மகன் ஷாஜகான் மற்றும் தளபதி மஹாபத் கான் ஆகிய இருவரின் கலகங்களையும் எதிர்கொண்டார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0) - Part 2 (Jahangir & Shah Jahan)
+    // 93 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Jahangir wrote his autobiography 'Tuzuk-i-Jahangiri' in Turkish.\n2. Sir Thomas Roe visited Jahangir's court in 1608 AD as the Ambassador of King James I.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஜஹாங்கீர் தனது சுயசரிதையான 'துசுக்-இ-ஜஹாங்கிரி' நூலை துருக்கிய மொழியில் எழுதினார்.\n2. கி.பி. 1608-இல் மன்னர் முதலாம் ஜேம்ஸின் தூதராக சர் தாமஸ் ரோ ஜஹாங்கீரின் அவைக்கு வருகை தந்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Tuzuk-i-Jahangiri was written in Persian, and Sir Thomas Roe visited in 1615 AD (William Hawkins visited in 1608 AD)."
+    },
+    // 94 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. The reign of Shah Jahan is known as the 'Golden Age' of Mughal architecture.\n2. The art of stone inlay decoration called Pietra Dura became popular during the reign of Shah Jahan.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஷாஜகானின் ஆட்சிக்காலம் முகலாயக் கட்டிடக்கலையின் 'பொற்காலம்' என்று அழைக்கப்படுகிறது.\n2. பியட்ரா டியூரா எனப்படும் கல் பதிப்பு அலங்காரக் கலை ஷாஜகானின் ஆட்சிக்காலத்தில் பிரபலமடைந்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 95 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Inside the Red Fort of Delhi, Diwan-i-Aam served as the Hall of Private Audience and Diwan-i-Khas as the Hall of Public Audience.\n2. The Taj Mahal was declared a UNESCO World Heritage Site in 1983.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. டெல்லி செங்கோட்டைக்குள் திவான்-இ-ஆம் தனிப்பட்ட பார்வையாளர் கூடமாகவும், திவான்-இ-காஸ் பொதுப் பார்வையாளர் கூடமாகவும் செயல்பட்டன.\n2. தாஜ்மஹால் 1983-ஆம் ஆண்டு யுனெஸ்கோ உலகப் பாரம்பரியத் தளமாக அறிவிக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Diwan-i-Aam is the Hall of Public Audience and Diwan-i-Khas is the Hall of Private Audience. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. Shah Jahan defeated the Portuguese in 1632 AD.\n2. Following his death in 1666 AD, Shah Jahan was buried in Sikandra next to Akbar.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. கி.பி. 1632-இல் ஷாஜகான் போர்த்துகீசியர்களைத் தோற்கடித்தார்.\n2. கி.பி. 1666-இல் மறைந்த பிறகு ஷாஜகான் சிக்கந்தராவில் அக்பருக்கு அருகில் அடக்கம் செய்யப்பட்டார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Shah Jahan was buried next to Mumtaz Mahal in the Taj Mahal."
+    },
+
+    // Block 25 (0, 2, 1, 3) - Mixed Review
+    // 97 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. In the 1657 Mughal War of Succession among Shah Jahan's sons, Aurangzeb emerged victorious in July 1658.\n2. Niccolao Manucci was a French jeweler who visited India during Shah Jahan's reign.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1657-இல் ஷாஜகானின் மகன்களுக்கு இடையே நடந்த வாரிசுரிமைப் போரில் ஜூலை 1658-இல் ஔரங்கசீப் வெற்றி பெற்றார்.\n2. நிக்கோலாவோ மனுச்சி ஷாஜகானின் ஆட்சிக்காலத்தில் இந்தியாவிற்கு வருகை தந்த பிரெஞ்சு நகை வியாபாரி ஆவார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Niccolao Manucci was Italian (Tavernier was the French jeweler)."
+    },
+    // 98 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Akbar's Navratnas included both Abul Fazal and his brother Faizi.\n2. Abdul Rahim Khan-i-Khana was a statesman and Hindi poet among Akbar's Navratnas.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அக்பரின் நவரத்தினங்களில் அபுல் ஃபசல் மற்றும் அவரது சகோதரர் ஃபைசி ஆகிய இருவரும் இடம்பெற்றிருந்தனர்.\n2. அப்துல் ரஹீம் கான்-இ-கானா அக்பரின் நவரத்தினங்களில் ஒரு ராஜதந்திரியும் இந்திக் கவிஞரும் ஆவார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Jahangir revolted against Akbar during the Battle of Haldighati in 1576.\n2. Jahangir revolted against Akbar during Akbar's last expedition against Khandesh in 1601.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1576 ஹால்டிகாட் போரின் போது ஜஹாங்கீர் அக்பருக்கு எதிராகக் கிளர்ச்சி செய்தார்.\n2. 1601-இல் காந்தேஷிற்கு எதிரான அக்பரின் கடைசிப் படையெடுப்பின் போது ஜஹாங்கீர் அக்பருக்கு எதிராகக் கிளர்ச்சி செய்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect. Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. In Akbar's Mansabdari system, the lowest Mansab rank was 100 and the highest was 1,000.\n2. Ain-i-Akbari was inspired by the administrative system of Alauddin Khilji.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அக்பரின் மன்சப்தாரி முறையில் மிகக் குறைந்த பதவி 100 ஆகவும் மிக உயர்ந்த பதவி 1,000 ஆகவும் இருந்தது.\n2. அயினி அக்பரி அலாவுதீன் கில்ஜியின் நிர்வாக முறையால் ஈர்க்கப்பட்டு எழுதப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. The lowest Mansab rank was 10 and highest was 5,000 (later raised to 7,000–10,000 for princes), and Ain-i-Akbari was inspired by Sher Shah Suri."
+    }
+];
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
